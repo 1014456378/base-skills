@@ -11,14 +11,14 @@
 #   ./install.sh --uninstall base    从安装目录移除
 #
 # 远端一行安装（无需 clone）：
-#   curl -fsSL https://raw.githubusercontent.com/OWNER/agent-skills/main/install.sh | bash -s -- base
+#   curl -fsSL https://raw.githubusercontent.com/1014456378/base-skills/main/install.sh | bash -s -- base
 #
 # 环境变量：
 #   AGENT_SKILLS_REPO   仓库地址，远端执行时用于 clone（默认见下）
 
 set -euo pipefail
 
-REPO_URL="${AGENT_SKILLS_REPO:-https://github.com/OWNER/agent-skills.git}"
+REPO_URL="${AGENT_SKILLS_REPO:-https://github.com/1014456378/base-skills.git}"
 
 usage() {
   sed -n '2,24p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//' || echo "用法见仓库 README"

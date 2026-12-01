@@ -8,13 +8,13 @@
 
 ```bash
 # 装全部技能到 ~/.agents/skills（全局）
-curl -fsSL https://raw.githubusercontent.com/OWNER/agent-skills/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/1014456378/base-skills/main/install.sh | bash
 
 # 只装某个技能（全局）
-curl -fsSL https://raw.githubusercontent.com/OWNER/agent-skills/main/install.sh | bash -s -- base
+curl -fsSL https://raw.githubusercontent.com/1014456378/base-skills/main/install.sh | bash -s -- base
 
 # 装到当前项目（./.agents/skills，进版本库，团队共享）
-curl -fsSL https://raw.githubusercontent.com/OWNER/agent-skills/main/install.sh | bash -s -- --project base
+curl -fsSL https://raw.githubusercontent.com/1014456378/base-skills/main/install.sh | bash -s -- --project base
 
 # 已 clone 的话直接用
 ./install.sh base
