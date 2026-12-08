@@ -51,8 +51,10 @@ mkdir -p ~/.codex/skills ~/.claude/skills
 agent-skills/
 ├── install.sh
 ├── skills/
-│   └── base/
-│       └── SKILL.md        # 必须有 name / description frontmatter
+│   ├── base/
+│   │   └── SKILL.md                # 通用 Agent 行为基线
+│   └── review-implementation/
+│       └── SKILL.md                # 功能实现审查与改后复核
 └── README.md
 ```
 
