@@ -2,7 +2,7 @@
 
 跨客户端的 Agent 技能集合：一个目录一份正本，用一条命令装进 `.agents/skills`。
 
-`.agents/skills/<name>/SKILL.md` 是 [agentskills.io](https://agentskills.io) 约定的跨客户端技能目录，DeepSeek Harness 和 opencode 原生读取；其余客户端用 `--dir` 指到自己的目录即可，内容完全一致。
+技能按 [Agent Skills 规范](https://agentskills.io/specification) 编写。安装器默认使用 `.agents/skills/<name>/SKILL.md`，Codex、DeepSeek Harness 和 opencode 可直接读取。其他客户端可用 `--dir` 指定安装目录。
 
 ## 安装
 
@@ -19,8 +19,7 @@ curl -fsSL https://raw.githubusercontent.com/1014456378/base-skills/main/install
 # 已 clone 的话直接用
 ./install.sh base
 ./install.sh --project base
-./install.sh --link base          # 软链回仓库，改完即生效，适合自己改技能
-./install.sh --dir ~/.codex/skills base
+./install.sh --link base          # 软链回仓库，适合自己改技能
 ```
 
 其它参数：`--force` 覆盖同名技能、`--list` 列出仓库内技能、`--uninstall base` 从安装目录移除、`--dir <path>` 指定任意目录。
@@ -31,19 +30,19 @@ curl -fsSL https://raw.githubusercontent.com/1014456378/base-skills/main/install
 |---|---|---|
 | DeepSeek Harness | `~/.agents/skills`（rank 500）、`~/.dsh/skills`（rank 400） | 是 |
 | opencode | `~/.agents/skills`、`~/.claude/skills`、`~/.config/opencode/skill(s)` | 是 |
-| Codex CLI | `~/.codex/skills/<name>`（项目级 `.codex/skills`） | 否 → `--dir ~/.codex/skills` |
+| [Codex](https://learn.chatgpt.com/docs/build-skills) | `~/.agents/skills`（项目级 `.agents/skills`） | 是 |
 | Claude Code | `~/.claude/skills/<name>` | 否 → `--dir ~/.claude/skills` |
 | openclaw | `~/.openclaw/workspace/skills/<name>` | 否 → `--dir ~/.openclaw/workspace/skills` |
 
-给不读该约定的客户端装同一份技能：
+Codex 用户直接使用默认安装命令即可。如果以前装到过 `~/.codex/skills`，请先比较同名技能的内容并保留自己的修改，避免多个版本同时出现在技能列表中。
+
+给其他客户端指定安装目录，例如：
 
 ```bash
-mkdir -p ~/.codex/skills ~/.claude/skills
-./install.sh --dir ~/.codex/skills base
 ./install.sh --dir ~/.claude/skills base
 ```
 
-安装器用复制而不是软链，避免个别客户端不跟随符号链接；需要"改仓库即生效"时用 `--link`。
+安装器默认复制文件。需要跟随本地仓库更新时，可在本地克隆目录中使用 `--link`。
 
 ## 目录约定
 
@@ -52,9 +51,9 @@ agent-skills/
 ├── install.sh
 ├── skills/
 │   ├── base/
-│   │   └── SKILL.md                # 通用 Agent 行为基线
+│   │   └── SKILL.md                # 开发、修复与验证流程
 │   └── review-implementation/
-│       └── SKILL.md                # 功能实现审查与改后复核
+│       └── SKILL.md                # 需求验收、代码审查与改后复核
 └── README.md
 ```
 
@@ -65,7 +64,7 @@ mkdir -p skills/my-skill
 $EDITOR skills/my-skill/SKILL.md
 ```
 
-`SKILL.md` 的 frontmatter 至少要有 `name`（kebab-case，且与目录名一致）和 `description`（一句话说明"什么时候用"，这是唯一进入目录的字段，写得越具体越容易命中）：
+`SKILL.md` 的 frontmatter 至少要有 `name`（kebab-case，与目录名一致）和 `description`（说明技能的用途和触发条件）。把使用场景写进 `description`，避免使用非标准的顶层字段 `whenToUse`。
 
 ```markdown
 ---
@@ -80,11 +79,10 @@ description: 一句话说明这个技能解决什么问题、什么情况下该�
 
 ## 验证
 
+- Codex：在技能列表中查看 `base` 和 `review-implementation`。若更新未出现，重启 Codex 后再检查。
 - DeepSeek Harness：新开会话，目录里应出现技能名；`skill({ name: "base" })` 能加载。
 - opencode：`opencode debug skill`。
 - 其它客户端：重启会话后查看各自的技能列表。
-
-已启动的会话不会热更新目录，安装后新开会话即可。
 
 ## 卸载
 
