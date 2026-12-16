@@ -1,58 +1,74 @@
 # agent-skills
 
-跨客户端的 Agent 技能集合：一个目录一份正本，用一条命令装进 `.agents/skills`。
+跨客户端的 Agent 技能集合：以中立目录 `~/ai-skills` 作为唯一真源，一份正本统一接入 Antigravity、Codex、DeepSeek Harness、opencode 等客户端。
 
-技能按 [Agent Skills 规范](https://agentskills.io/specification) 编写。安装器默认使用 `.agents/skills/<name>/SKILL.md`，Codex、DeepSeek Harness 和 opencode 可直接读取。其他客户端可用 `--dir` 指定安装目录。
+技能按 [Agent Skills 规范](https://agentskills.io/specification) 编写。
 
 ## 当前包含的技能与功能
 
 ### 1. Skills（`skills/`）
 
-| 技能 | 定位 | 核心能力与适用场景 |
-|---|---|---|
-| `base` | 通用开发行为基线 | 在仓库中实现功能、修复缺陷、重构或修改配置与文档时使用；规范任务边界判断、最小改动、自审与最小验证交付。 |
-| `review-implementation` | 功能实现审查与改后复核 | 默认只读取证，用于提测前需求验收、PR/分支/工作区代码回归审查及上轮问题复核（覆盖正确性、兼容性、设计与验证）。 |
-| `deepseek-worker` | DeepSeek 执行与调研代理 | 通过 `dsh-worker`（封装 `dsh --profile headless --json`）执行大范围只读调研或按定稿任务书批量编码；支持 `research`/`exec` 模式、流式进度、JSONL 留档、`HEAD` 前后快照校验与会话续跑。 |
-| `codex-reviewer` | Codex 只读架构与代码审查 | 通过 `codex-review`（封装 `codex exec --json`）执行方案/文档复核及代码 Diff Review（`plan`/`diff-quick`/`diff-focus` 及二轮复审），强制 `--sandbox read-only` 与 `--ephemeral`。 |
+| 技能 | 定位 | 归属 | 核心能力与适用场景 |
+|---|---|---|---|
+| `base` | 通用开发行为基线 | 跨客户端共享（`~/ai-skills`） | 在仓库中实现功能、修复缺陷、重构或修改配置与文档时使用；规范任务边界判断、最小改动、自审与最小验证交付。 |
+| `review-implementation` | 功能实现审查与改后复核 | 跨客户端共享（`~/ai-skills`） | 默认只读取证，用于提测前需求验收、PR/分支/工作区代码回归审查及上轮问题复核（覆盖正确性、兼容性、设计与验证）。 |
+| `deepseek-worker` | DeepSeek 执行与调研代理 | Antigravity 主控专用（`~/.gemini/config/skills`） | 通过 `dsh-worker`（封装 `dsh --profile headless --json`）执行大范围只读调研或按定稿任务书批量编码；支持 `research`/`exec` 模式、流式进度、JSONL 留档、`HEAD` 前后快照校验与会话续跑。 |
+| `codex-reviewer` | Codex 只读架构与代码审查 | Antigravity 主控专用（`~/.gemini/config/skills`） | 通过 `codex-review`（封装 `codex exec --json`）执行方案/文档复核及代码 Diff Review（`plan`/`diff-quick`/`diff-focus` 及二轮复审），强制 `--sandbox read-only` 与 `--ephemeral`。 |
 
 ### 2. 多模型调度与安装器功能
 
 - **Antigravity 多模型调度规则（`rules/multi-model-routing.md`）**：定义「Gemini 主控架构 + `deepseek-worker` 调研/批量执行 + `codex-reviewer` 方案/Diff 把关」的分流矩阵、免授权交接目录约定、最多 2 轮 Review 收敛红线及故障降级策略。
 - **跨客户端 & Antigravity 一键安装器（`install.sh`）**：
-  - 支持全局（`~/.agents/skills`）、项目级（`--project`）、自定义目录（`--dir`）及软链开发模式（`--link`）。
-  - 支持 `--antigravity` 一键同步技能到 `~/.gemini/config/skills`、规则到 `~/.gemini/config/rules`，并在 `~/.local/bin/` 自动建立 `dsh-worker` 与 `codex-review` 命令软链。
+  - 默认以中立非隐藏目录 `~/ai-skills` 作为唯一真源（可用 `--shared-dir` 或 `AGENT_SKILLS_SHARED_DIR` 覆盖），并将 `~/.agents/skills`（及存在 `~/.dsh` 时的 `~/.dsh/skills`）无损软链指向它。
+  - 默认全局 / `--project` 安装仅安装跨客户端共享技能（`base`、`review-implementation`），不会把主控专属编排技能灌给 Codex 或 DeepSeek。
+  - `--antigravity` 一键部署：共享技能进 `~/ai-skills` 并自动在 `~/.gemini/config/skills.json` 注册该目录；主控专属技能（`deepseek-worker`、`codex-reviewer`）进 `~/.gemini/config/skills`；规则进 `~/.gemini/config/rules`；在 `~/.local/bin/` 自动建立 `dsh-worker` 与 `codex-review` 软链。
+  - 支持项目级（`--project`）、自定义目录（`--dir`）、软链开发模式（`--link`）、覆盖/清理旧重复项（`--force`）与卸载（`--uninstall`）。
 - **CLI 配置模板（`templates/`）**：提供非敏感的 `dsh` headless profile 补丁模板与 Codex `reviewer` profile 配置模板，方便新机器快速初始化。
 
 ## 安装
 
 ```bash
-# 装全部技能到 ~/.agents/skills（全局）
+# 安装共享技能到 ~/ai-skills，并自动将 ~/.agents/skills（及 ~/.dsh/skills）软链指向它
 curl -fsSL https://raw.githubusercontent.com/1014456378/base-skills/main/install.sh | bash
 
-# 只装某个技能（全局）
+# 只装某个技能到共享目录
 curl -fsSL https://raw.githubusercontent.com/1014456378/base-skills/main/install.sh | bash -s -- base
 
 # 装到当前项目（./.agents/skills，进版本库，团队共享）
 curl -fsSL https://raw.githubusercontent.com/1014456378/base-skills/main/install.sh | bash -s -- --project base
 
+# Antigravity + 多客户端一体化一键部署（推荐）
+curl -fsSL https://raw.githubusercontent.com/1014456378/base-skills/main/install.sh | bash -s -- --antigravity --force
+
 # 已 clone 的话直接用
 ./install.sh base
 ./install.sh --project base
 ./install.sh --link base          # 软链回仓库，适合自己改技能
-./install.sh --antigravity        # 一键装到 Antigravity（~/.gemini/config/skills + rules + ~/.local/bin 软链）
+./install.sh --antigravity        # 一键装到 Antigravity（~/ai-skills + skills.json + 主控专属技能 + rules + ~/.local/bin）
 ```
 
-其它参数：`--force` 覆盖同名技能、`--list` 列出仓库内技能、`--uninstall base` 从安装目录移除、`--dir <path>` 指定任意目录、`--antigravity` 同步 Antigravity 技能、规则与 `dsh-worker` / `codex-review` 命令软链。
+其它参数：`--force` 覆盖同名技能（在 `--antigravity` 下同时清理 `~/.gemini/config/skills` 中与 `~/ai-skills` 重复的旧副本/旧软链）、`--list` 列出仓库内技能、`--uninstall base` 移除技能、`--shared-dir <path>` 自定义共享真源目录、`--dir <path>` 仅安装到指定目录（不改软链与 `skills.json`）。
+
+## 为什么用 `~/ai-skills` 作为唯一真源
+
+各家 Agent 客户端往往会对其他或自身的隐藏配置目录（如 `~/.agents/`、`~/.gemini/`、`~/.claude/`、`~/.codex/`）施加**硬编码系统保护边界**：
+
+- **避坑**：不要把 `~/.gemini/config/skills/<name>` 软链指向 `~/.agents/skills/<name>`。Antigravity 扫描列表时虽能发现它，但 `read_file` 解析真实路径后会命中 `~/.agents/` 的硬编码保护边界并直接报错拒绝读取（且无法通过普通白名单覆盖）。
+- **正解**：把共享技能实体统一放在非隐藏中立目录 `~/ai-skills/`：
+  - Antigravity 通过 `~/.gemini/config/skills.json` 引入 `~/ai-skills`；
+  - Codex / opencode / DeepSeek 通过 `~/.agents/skills -> ~/ai-skills`（及 `~/.dsh/skills -> ~/ai-skills`）读取同一份文件；
+  - 仅 Antigravity 主控使用的 `deepseek-worker` 和 `codex-reviewer` 保留在 `~/.gemini/config/skills/`，避免被子 Agent 反向加载。
 
 ## 各客户端读哪里
 
-| 客户端 | 全局技能目录 | 是否原生读 `.agents/skills` |
+| 客户端 | 全局技能目录 | 统一接入方式 |
 |---|---|---|
-| DeepSeek Harness | `~/.agents/skills`（rank 500）、`~/.dsh/skills`（rank 400） | 是 |
-| opencode | `~/.agents/skills`、`~/.claude/skills`、`~/.config/opencode/skill(s)` | 是 |
-| [Codex](https://learn.chatgpt.com/docs/build-skills) | `~/.agents/skills`（项目级 `.agents/skills`） | 是 |
-| Claude Code | `~/.claude/skills/<name>` | 否 → `--dir ~/.claude/skills` |
-| openclaw | `~/.openclaw/workspace/skills/<name>` | 否 → `--dir ~/.openclaw/workspace/skills` |
+| Antigravity | `~/.gemini/config/skills` + `~/.gemini/config/skills.json` | 主控专属技能放 `~/.gemini/config/skills`；共享技能由 `skills.json` 引入 `~/ai-skills` |
+| DeepSeek Harness | `~/.agents/skills`（rank 500）、`~/.dsh/skills`（rank 400） | `~/.agents/skills`、`~/.dsh/skills` 软链指向 `~/ai-skills` |
+| [Codex](https://learn.chatgpt.com/docs/build-skills) | `~/.agents/skills`（项目级 `.agents/skills`） | `~/.agents/skills` 软链指向 `~/ai-skills`（`~/.codex/skills/.system` 保持不动） |
+| opencode | `~/.agents/skills`、`~/.claude/skills`、`~/.config/opencode/skill(s)` | `~/.agents/skills` 软链指向 `~/ai-skills` |
+| Claude Code | `~/.claude/skills/<name>` | 可软链 `~/.claude/skills -> ~/ai-skills`，或 `--dir ~/.claude/skills` |
+| openclaw | `~/.openclaw/workspace/skills/<name>` | `--dir ~/.openclaw/workspace/skills` |
 
 Codex 用户直接使用默认安装命令即可。如果以前装到过 `~/.codex/skills`，请先比较同名技能的内容并保留自己的修改，避免多个版本同时出现在技能列表中。
 
@@ -73,15 +89,15 @@ agent-skills/
 │   └── multi-model-routing.md      # Antigravity 多模型调度规则（Gemini 主控 + DS + Codex）
 ├── skills/
 │   ├── base/
-│   │   └── SKILL.md                # 开发、修复与验证流程
+│   │   └── SKILL.md                # 开发、修复与验证流程（共享）
 │   ├── codex-reviewer/
-│   │   ├── SKILL.md                # Codex 只读方案复核与 Diff Review
+│   │   ├── SKILL.md                # Codex 只读方案复核与 Diff Review（Antigravity 主控专用）
 │   │   └── scripts/review.sh
 │   ├── deepseek-worker/
-│   │   ├── SKILL.md                # DeepSeek Harness 只读调研与批量执行
+│   │   ├── SKILL.md                # DeepSeek Harness 只读调研与批量执行（Antigravity 主控专用）
 │   │   └── scripts/run.sh
 │   └── review-implementation/
-│       └── SKILL.md                # 需求验收、代码审查与改后复核
+│       └── SKILL.md                # 需求验收、代码审查与改后复核（共享）
 ├── templates/
 │   ├── codex-reviewer.config.toml  # Codex reviewer profile 配置模板
 │   └── dsh-headless-cordis.patch.yml # dsh headless profile 配置模板
@@ -93,7 +109,7 @@ agent-skills/
 若在新机器上启用 `deepseek-worker` 与 `codex-reviewer`：
 
 1. 安装 `dsh`（DeepSeek Harness）与 `codex`（OpenAI Codex CLI），并完成各自账号登录。
-2. 一键安装技能、全局规则与 `~/.local/bin/{dsh-worker,codex-review}` 软链（确保 `~/.local/bin` 在 `PATH` 中）：
+2. 一键完成共享真源（`~/ai-skills`）、`~/.gemini/config/skills.json`、`~/.agents/skills` 软链、主控专属技能、全局规则与 `~/.local/bin/{dsh-worker,codex-review}` 软链（确保 `~/.local/bin` 在 `PATH` 中）：
    ```bash
    curl -fsSL https://raw.githubusercontent.com/1014456378/base-skills/main/install.sh | bash -s -- --antigravity --force
    ```
@@ -123,6 +139,7 @@ description: 一句话说明这个技能解决什么问题、什么情况下该�
 
 ## 验证
 
+- Antigravity：新开会话后检查 `~/.gemini/config/skills.json` 已注册 `~/ai-skills`，`base` / `review-implementation` 可直接 `read_file` 且无保护边界报错，`deepseek-worker` / `codex-reviewer` 位于 `~/.gemini/config/skills/`。
 - Codex：在技能列表中查看 `base` 和 `review-implementation`。若更新未出现，重启 Codex 后再检查。
 - DeepSeek Harness：新开会话，目录里应出现技能名；`skill({ name: "base" })` 能加载。
 - opencode：`opencode debug skill`。
@@ -132,7 +149,7 @@ description: 一句话说明这个技能解决什么问题、什么情况下该�
 
 ```bash
 ./install.sh --uninstall base
-rm -rf ~/.agents/skills/base        # 或直接删目录
+./install.sh --antigravity --uninstall   # 移除本仓库安装的技能、规则与命令软链（保留 ~/ai-skills 中其它技能）
 ```
 
 ## License
