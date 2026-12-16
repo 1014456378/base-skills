@@ -9,6 +9,7 @@
 #   ./install.sh --force base        覆盖已存在的同名技能
 #   ./install.sh --list              列出仓库里的技能
 #   ./install.sh --uninstall base    从安装目录移除
+#   ./install.sh --antigravity       安装到 Antigravity（~/.gemini/config/skills + rules + ~/.local/bin 软链）
 #
 # 远端一行安装（无需 clone）：
 #   curl -fsSL https://raw.githubusercontent.com/1014456378/base-skills/main/install.sh | bash -s -- base
@@ -24,19 +25,21 @@ usage() {
   sed -n '2,24p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//' || echo "用法见仓库 README"
 }
 
-scope="user"      # user | project
+scope="user"      # user | project | antigravity
 target_dir=""
 mode="copy"       # copy | link
 force="0"
 uninstall="0"
 list_only="0"
+antigravity="0"
 skills=()
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --project)   scope="project"; shift ;;
-    --global)    scope="user"; shift ;;
-    --dir)       target_dir="${2:?--dir 需要路径}"; shift 2 ;;
+    --project)     scope="project"; shift ;;
+    --global)      scope="user"; shift ;;
+    --antigravity) antigravity="1"; shift ;;
+    --dir)         target_dir="${2:?--dir 需要路径}"; shift 2 ;;
     --link)      mode="link"; shift ;;
     --copy)      mode="copy"; shift ;;
     --force|-f)  force="1"; shift ;;
@@ -79,7 +82,9 @@ fi
 
 # 3. 解析目标目录
 if [ -z "$target_dir" ]; then
-  if [ "$scope" = "project" ]; then
+  if [ "$antigravity" = "1" ]; then
+    target_dir="$HOME/.gemini/config/skills"
+  elif [ "$scope" = "project" ]; then
     target_dir="$PWD/.agents/skills"
   else
     target_dir="$HOME/.agents/skills"
@@ -149,6 +154,71 @@ for name in "${skills[@]}"; do
   fi
   installed=$((installed + 1))
 done
+
+if [ "$antigravity" = "1" ]; then
+  rules_src="$src_root/rules/multi-model-routing.md"
+  rules_dir="$HOME/.gemini/config/rules"
+  rule_dest="$rules_dir/multi-model-routing.md"
+  bin_dir="$HOME/.local/bin"
+
+  if [ "$uninstall" = "1" ]; then
+    if [ -e "$rule_dest" ] || [ -L "$rule_dest" ]; then
+      rm -f "$rule_dest"
+      echo "已移除规则 $rule_dest"
+    fi
+    for bin_name in dsh-worker codex-review; do
+      bin_path="$bin_dir/$bin_name"
+      if [ -L "$bin_path" ]; then
+        rm -f "$bin_path"
+        echo "已移除命令软链 $bin_path"
+      fi
+    done
+  else
+    if [ -f "$rules_src" ]; then
+      mkdir -p "$rules_dir"
+      if [ -e "$rule_dest" ] || [ -L "$rule_dest" ]; then
+        if [ "$force" = "1" ]; then
+          rm -f "$rule_dest"
+          if [ "$mode" = "link" ]; then
+            ln -s "$rules_src" "$rule_dest"
+            echo "已链接规则 $rule_dest -> $rules_src"
+          else
+            cp "$rules_src" "$rule_dest"
+            echo "已安装规则 $rule_dest"
+          fi
+        else
+          echo "规则已存在，跳过: ${rule_dest}（用 --force 覆盖）"
+        fi
+      else
+        if [ "$mode" = "link" ]; then
+          ln -s "$rules_src" "$rule_dest"
+          echo "已链接规则 $rule_dest -> $rules_src"
+        else
+          cp "$rules_src" "$rule_dest"
+          echo "已安装规则 $rule_dest"
+        fi
+      fi
+    fi
+
+    mkdir -p "$bin_dir"
+    if [ -f "$target_dir/deepseek-worker/scripts/run.sh" ]; then
+      chmod +x "$target_dir/deepseek-worker/scripts/run.sh"
+      ln -sfn "$target_dir/deepseek-worker/scripts/run.sh" "$bin_dir/dsh-worker"
+      echo "已链接命令 $bin_dir/dsh-worker -> $target_dir/deepseek-worker/scripts/run.sh"
+    fi
+    if [ -f "$target_dir/codex-reviewer/scripts/review.sh" ]; then
+      chmod +x "$target_dir/codex-reviewer/scripts/review.sh"
+      ln -sfn "$target_dir/codex-reviewer/scripts/review.sh" "$bin_dir/codex-review"
+      echo "已链接命令 $bin_dir/codex-review -> $target_dir/codex-reviewer/scripts/review.sh"
+    fi
+
+    echo
+    echo "提示：若在新机器首次使用 deepseek-worker / codex-reviewer，请确认已完成 CLI 登录与配置："
+    echo "  - DeepSeek Harness: 确保 ~/.dsh/profiles/headless/cordis.patch.yml 存在（模板见 templates/dsh-headless-cordis.patch.yml）"
+    echo "  - Codex CLI:        确保 ~/.codex/reviewer.config.toml（或 ~/.codex/config.toml 中的 [profiles.reviewer]）已配置（模板见 templates/codex-reviewer.config.toml）"
+    echo "  - 确保 ~/.local/bin 在 PATH 中"
+  fi
+fi
 
 if [ "$uninstall" != "1" ] && [ "$installed" -gt 0 ]; then
   echo

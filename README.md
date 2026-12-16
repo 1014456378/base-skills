@@ -20,9 +20,10 @@ curl -fsSL https://raw.githubusercontent.com/1014456378/base-skills/main/install
 ./install.sh base
 ./install.sh --project base
 ./install.sh --link base          # 软链回仓库，适合自己改技能
+./install.sh --antigravity        # 一键装到 Antigravity（~/.gemini/config/skills + rules + ~/.local/bin 软链）
 ```
 
-其它参数：`--force` 覆盖同名技能、`--list` 列出仓库内技能、`--uninstall base` 从安装目录移除、`--dir <path>` 指定任意目录。
+其它参数：`--force` 覆盖同名技能、`--list` 列出仓库内技能、`--uninstall base` 从安装目录移除、`--dir <path>` 指定任意目录、`--antigravity` 同步 Antigravity 技能、规则与 `dsh-worker` / `codex-review` 命令软链。
 
 ## 各客户端读哪里
 
@@ -49,13 +50,37 @@ Codex 用户直接使用默认安装命令即可。如果以前装到过 `~/.cod
 ```
 agent-skills/
 ├── install.sh
+├── rules/
+│   └── multi-model-routing.md      # Antigravity 多模型调度规则（Gemini 主控 + DS + Codex）
 ├── skills/
 │   ├── base/
 │   │   └── SKILL.md                # 开发、修复与验证流程
+│   ├── codex-reviewer/
+│   │   ├── SKILL.md                # Codex 只读方案复核与 Diff Review
+│   │   └── scripts/review.sh
+│   ├── deepseek-worker/
+│   │   ├── SKILL.md                # DeepSeek Harness 只读调研与批量执行
+│   │   └── scripts/run.sh
 │   └── review-implementation/
 │       └── SKILL.md                # 需求验收、代码审查与改后复核
+├── templates/
+│   ├── codex-reviewer.config.toml  # Codex reviewer profile 配置模板
+│   └── dsh-headless-cordis.patch.yml # dsh headless profile 配置模板
 └── README.md
 ```
+
+## Antigravity 多模型调度迁移指南
+
+若在新机器上启用 `deepseek-worker` 与 `codex-reviewer`：
+
+1. 安装 `dsh`（DeepSeek Harness）与 `codex`（OpenAI Codex CLI），并完成各自账号登录。
+2. 一键安装技能、全局规则与 `~/.local/bin/{dsh-worker,codex-review}` 软链（确保 `~/.local/bin` 在 `PATH` 中）：
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/1014456378/base-skills/main/install.sh | bash -s -- --antigravity --force
+   ```
+3. 参考 `templates/` 初始化底层 CLI profile（仅含非敏感模型配置）：
+   - `templates/dsh-headless-cordis.patch.yml` → `~/.dsh/profiles/headless/cordis.patch.yml`
+   - `templates/codex-reviewer.config.toml` → `~/.codex/reviewer.config.toml`（或在 `~/.codex/config.toml` 中配置 `[profiles.reviewer]`）
 
 新增技能：
 
