@@ -4,6 +4,25 @@
 
 技能按 [Agent Skills 规范](https://agentskills.io/specification) 编写。安装器默认使用 `.agents/skills/<name>/SKILL.md`，Codex、DeepSeek Harness 和 opencode 可直接读取。其他客户端可用 `--dir` 指定安装目录。
 
+## 当前包含的技能与功能
+
+### 1. Skills（`skills/`）
+
+| 技能 | 定位 | 核心能力与适用场景 |
+|---|---|---|
+| `base` | 通用开发行为基线 | 在仓库中实现功能、修复缺陷、重构或修改配置与文档时使用；规范任务边界判断、最小改动、自审与最小验证交付。 |
+| `review-implementation` | 功能实现审查与改后复核 | 默认只读取证，用于提测前需求验收、PR/分支/工作区代码回归审查及上轮问题复核（覆盖正确性、兼容性、设计与验证）。 |
+| `deepseek-worker` | DeepSeek 执行与调研代理 | 通过 `dsh-worker`（封装 `dsh --profile headless --json`）执行大范围只读调研或按定稿任务书批量编码；支持 `research`/`exec` 模式、流式进度、JSONL 留档、`HEAD` 前后快照校验与会话续跑。 |
+| `codex-reviewer` | Codex 只读架构与代码审查 | 通过 `codex-review`（封装 `codex exec --json`）执行方案/文档复核及代码 Diff Review（`plan`/`diff-quick`/`diff-focus` 及二轮复审），强制 `--sandbox read-only` 与 `--ephemeral`。 |
+
+### 2. 多模型调度与安装器功能
+
+- **Antigravity 多模型调度规则（`rules/multi-model-routing.md`）**：定义「Gemini 主控架构 + `deepseek-worker` 调研/批量执行 + `codex-reviewer` 方案/Diff 把关」的分流矩阵、免授权交接目录约定、最多 2 轮 Review 收敛红线及故障降级策略。
+- **跨客户端 & Antigravity 一键安装器（`install.sh`）**：
+  - 支持全局（`~/.agents/skills`）、项目级（`--project`）、自定义目录（`--dir`）及软链开发模式（`--link`）。
+  - 支持 `--antigravity` 一键同步技能到 `~/.gemini/config/skills`、规则到 `~/.gemini/config/rules`，并在 `~/.local/bin/` 自动建立 `dsh-worker` 与 `codex-review` 命令软链。
+- **CLI 配置模板（`templates/`）**：提供非敏感的 `dsh` headless profile 补丁模板与 Codex `reviewer` profile 配置模板，方便新机器快速初始化。
+
 ## 安装
 
 ```bash
