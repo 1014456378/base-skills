@@ -12,6 +12,7 @@
 |---|---|---|---|
 | `base` | 通用开发行为基线 | 跨客户端共享（`~/ai-skills`） | 在仓库中实现功能、修复缺陷、重构或修改配置与文档时使用；规范任务边界判断、最小改动、自审与最小验证交付。 |
 | `review-implementation` | 功能实现审查与改后复核 | 跨客户端共享（`~/ai-skills`） | 默认只读取证，用于提测前需求验收、PR/分支/工作区代码回归审查及上轮问题复核（覆盖正确性、兼容性、设计与验证）。 |
+| `report-format` | 结果汇报格式与证据规范 | 跨客户端共享（`~/ai-skills`） | 规范研发任务交付、技术调研与方案对比、问题排查与故障定位、实机验证与用例测试四类场景的汇报结构；强制结论先行、事实与推断分离、路径/环境/版本可追溯及 S/M/L 分级控长。 |
 | `deepseek-worker` | DeepSeek 执行与调研代理 | Antigravity 主控专用（`~/.gemini/config/skills`） | 通过 `dsh-worker`（封装 `dsh --profile headless --json`）执行大范围只读调研或按定稿任务书批量编码；支持 `research`/`exec` 模式、流式进度、JSONL 留档、`HEAD` 前后快照校验与会话续跑。 |
 | `codex-reviewer` | Codex 只读架构与代码审查 | Antigravity 主控专用（`~/.gemini/config/skills`） | 通过 `codex-review`（封装 `codex exec --json`）执行方案/文档复核及代码 Diff Review（`plan`/`diff-quick`/`diff-focus` 及二轮复审），强制 `--sandbox read-only` 与 `--ephemeral`。 |
 
@@ -20,7 +21,7 @@
 - **Antigravity 多模型调度规则（`rules/multi-model-routing.md`）**：定义「Gemini 主控架构 + `deepseek-worker` 调研/批量执行 + `codex-reviewer` 方案/Diff 把关」的分流硬门控（含反抢活/反自审红线与规划绑定）、免授权交接目录约定、最多 2 轮 Review 收敛红线及故障降级策略。
 - **跨客户端 & Antigravity 一键安装器（`install.sh`）**：
   - 默认以中立非隐藏目录 `~/ai-skills` 作为唯一真源（可用 `--shared-dir` 或 `AGENT_SKILLS_SHARED_DIR` 覆盖），并将 `~/.agents/skills`（及存在 `~/.dsh` 时的 `~/.dsh/skills`）无损软链指向它。
-  - 默认全局 / `--project` 安装仅安装跨客户端共享技能（`base`、`review-implementation`），不会把主控专属编排技能灌给 Codex 或 DeepSeek。
+  - 默认全局 / `--project` 安装仅安装跨客户端共享技能（`base`、`review-implementation`、`report-format`），不会把主控专属编排技能灌给 Codex 或 DeepSeek。
   - `--antigravity` 一键部署：共享技能进 `~/ai-skills` 并自动在 `~/.gemini/config/skills.json` 注册该目录；主控专属技能（`deepseek-worker`、`codex-reviewer`）进 `~/.gemini/config/skills`；规则进 `~/.gemini/config/rules`；在 `~/.local/bin/` 自动建立 `dsh-worker` 与 `codex-review` 软链。
   - 支持项目级（`--project`）、自定义目录（`--dir`）、软链开发模式（`--link`）、覆盖/清理旧重复项（`--force`）与卸载（`--uninstall`）。
 - **CLI 配置模板（`templates/`）**：提供非敏感的 `dsh` headless profile 补丁模板与 Codex `reviewer` profile 配置模板，方便新机器快速初始化。
@@ -96,6 +97,8 @@ agent-skills/
 │   ├── deepseek-worker/
 │   │   ├── SKILL.md                # DeepSeek Harness 只读调研与批量执行（Antigravity 主控专用）
 │   │   └── scripts/run.sh
+│   ├── report-format/
+│   │   └── SKILL.md                # 交付、调研、排障与实机测试结果汇报规范（共享）
 │   └── review-implementation/
 │       └── SKILL.md                # 需求验收、代码审查与改后复核（共享）
 ├── templates/
@@ -139,8 +142,8 @@ description: 一句话说明这个技能解决什么问题、什么情况下该�
 
 ## 验证
 
-- Antigravity：新开会话后检查 `~/.gemini/config/skills.json` 已注册 `~/ai-skills`，`base` / `review-implementation` 可直接 `read_file` 且无保护边界报错，`deepseek-worker` / `codex-reviewer` 位于 `~/.gemini/config/skills/`。
-- Codex：在技能列表中查看 `base` 和 `review-implementation`。若更新未出现，重启 Codex 后再检查。
+- Antigravity：新开会话后检查 `~/.gemini/config/skills.json` 已注册 `~/ai-skills`，`base` / `review-implementation` / `report-format` 可直接 `read_file` 且无保护边界报错，`deepseek-worker` / `codex-reviewer` 位于 `~/.gemini/config/skills/`。
+- Codex：在技能列表中查看 `base`、`review-implementation` 和 `report-format`。若更新未出现，重启 Codex 后再检查。
 - DeepSeek Harness：新开会话，目录里应出现技能名；`skill({ name: "base" })` 能加载。
 - opencode：`opencode debug skill`。
 - 其它客户端：重启会话后查看各自的技能列表。
