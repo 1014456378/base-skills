@@ -17,7 +17,7 @@ Options:
   --base <branch>        For diff-quick: review diff against base branch
   --commit <sha>         For diff-quick: review specific commit
   --profile <name>       Codex config profile (default: reviewer)
-  --timeout <seconds>    Max execution time in seconds (default: 600)
+  --timeout <seconds>    Max execution time in seconds (default: 1800)
   -h, --help             Show this help
 EOF
 }
@@ -32,7 +32,7 @@ STREAM_MODE="compact"
 DIFF_SCOPE="uncommitted"
 DIFF_TARGET=""
 PROFILE="reviewer"
-TIMEOUT_SEC="600"
+TIMEOUT_SEC="1800"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in

@@ -16,7 +16,7 @@ Options:
   --json                 Write raw JSONL stream directly to --out (default extracts clean Markdown to --out and saves raw JSONL to *.events.jsonl)
   --session-id <id>      Resume an existing headless session id (must match cwd)
   --add-dir <dir>        Repeatable: extra writable dir under workspace-write
-  --timeout <seconds>    Max execution time in seconds (default: 600)
+  --timeout <seconds>    Max execution time in seconds (default: 1800)
   -h, --help             Show this help
 EOF
 }
@@ -31,7 +31,7 @@ STREAM_MODE="compact"
 RAW_JSON_OUT=0
 SESSION_ID=""
 ADD_DIRS=()
-TIMEOUT_SEC="600"
+TIMEOUT_SEC="1800"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
