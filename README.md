@@ -17,7 +17,7 @@
 
 ### 2. 多模型调度与安装器功能
 
-- **Antigravity 多模型调度规则（`rules/multi-model-routing.md`）**：定义「Gemini 主控架构 + `deepseek-worker` 调研/批量执行 + `codex-reviewer` 方案/Diff 把关」的分流矩阵、免授权交接目录约定、最多 2 轮 Review 收敛红线及故障降级策略。
+- **Antigravity 多模型调度规则（`rules/multi-model-routing.md`）**：定义「Gemini 主控架构 + `deepseek-worker` 调研/批量执行 + `codex-reviewer` 方案/Diff 把关」的分流硬门控（含反抢活/反自审红线与规划绑定）、免授权交接目录约定、最多 2 轮 Review 收敛红线及故障降级策略。
 - **跨客户端 & Antigravity 一键安装器（`install.sh`）**：
   - 默认以中立非隐藏目录 `~/ai-skills` 作为唯一真源（可用 `--shared-dir` 或 `AGENT_SKILLS_SHARED_DIR` 覆盖），并将 `~/.agents/skills`（及存在 `~/.dsh` 时的 `~/.dsh/skills`）无损软链指向它。
   - 默认全局 / `--project` 安装仅安装跨客户端共享技能（`base`、`review-implementation`），不会把主控专属编排技能灌给 Codex 或 DeepSeek。
