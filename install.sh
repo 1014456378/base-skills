@@ -11,8 +11,8 @@
 #   ./install.sh --list              列出仓库里的技能
 #   ./install.sh --uninstall base    从安装目录移除
 #   ./install.sh --antigravity       方案 1 全量部署：共享技能进 ~/ai-skills + skills.json + 软链；
-#                                    主控专属技能（deepseek-worker/codex-reviewer）进 ~/.gemini/config/skills
-#                                    + rules/multi-model-routing.md + ~/.local/bin/{dsh-worker,codex-review}
+#                                    主控专属技能（multi-model-routing/deepseek-worker/codex-reviewer）进 ~/.gemini/config/skills
+#                                    + ~/.local/bin/{dsh-worker,codex-review}（--force 同时清理旧版常驻规则）
 #
 # 远端一行安装（无需 clone）：
 #   curl -fsSL https://raw.githubusercontent.com/1014456378/base-skills/main/install.sh | bash -s -- base
@@ -28,7 +28,7 @@ REPO_URL="${AGENT_SKILLS_REPO:-https://github.com/1014456378/base-skills.git}"
 DEFAULT_SHARED_DIR="${AGENT_SKILLS_SHARED_DIR:-$HOME/ai-skills}"
 
 # Antigravity 主控专用技能：默认全局/项目安装不装入共享目录，避免 Codex / DeepSeek 反向加载。
-ANTIGRAVITY_ONLY_SKILLS=("deepseek-worker" "codex-reviewer")
+ANTIGRAVITY_ONLY_SKILLS=("deepseek-worker" "codex-reviewer" "multi-model-routing")
 
 usage() {
   sed -n '2,23p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//' || echo "用法见仓库 README"
@@ -396,17 +396,15 @@ else
   ag_bin_source_dir=""
 fi
 
-# 6. Antigravity 规则与包装命令软链
+# 6. Antigravity 包装命令软链与旧常驻规则清理
 if [ "$antigravity" = "1" ]; then
-  rules_src="$src_root/rules/multi-model-routing.md"
-  rules_dir="$HOME/.gemini/config/rules"
-  rule_dest="$rules_dir/multi-model-routing.md"
+  legacy_rule="$HOME/.gemini/config/rules/multi-model-routing.md"
   bin_dir="$HOME/.local/bin"
 
   if [ "$uninstall" = "1" ]; then
-    if [ -e "$rule_dest" ] || [ -L "$rule_dest" ]; then
-      rm -f "$rule_dest"
-      echo "已移除规则 $rule_dest"
+    if [ -e "$legacy_rule" ] || [ -L "$legacy_rule" ]; then
+      rm -f "$legacy_rule"
+      echo "已移除旧规则 $legacy_rule"
     fi
     for bin_name in dsh-worker codex-review; do
       bin_path="$bin_dir/$bin_name"
@@ -416,29 +414,13 @@ if [ "$antigravity" = "1" ]; then
       fi
     done
   else
-    if [ -f "$rules_src" ]; then
-      mkdir -p "$rules_dir"
-      if [ -e "$rule_dest" ] || [ -L "$rule_dest" ]; then
-        if [ "$force" = "1" ]; then
-          rm -f "$rule_dest"
-          if [ "$mode" = "link" ]; then
-            ln -s "$rules_src" "$rule_dest"
-            echo "已链接规则 $rule_dest -> $rules_src"
-          else
-            cp "$rules_src" "$rule_dest"
-            echo "已安装规则 $rule_dest"
-          fi
-        else
-          echo "规则已存在，跳过: ${rule_dest}（用 --force 覆盖）"
-        fi
+    # 兼容升级：旧版曾将 multi-model-routing 装为常驻 rule，现已改为按需手动触发的 skill
+    if [ -e "$legacy_rule" ] || [ -L "$legacy_rule" ]; then
+      if [ "$force" = "1" ]; then
+        rm -f "$legacy_rule"
+        echo "已清理旧常驻规则 ${legacy_rule}（现已迁移为按需技能 multi-model-routing）"
       else
-        if [ "$mode" = "link" ]; then
-          ln -s "$rules_src" "$rule_dest"
-          echo "已链接规则 $rule_dest -> $rules_src"
-        else
-          cp "$rules_src" "$rule_dest"
-          echo "已安装规则 $rule_dest"
-        fi
+        echo "提示: 检测到旧常驻规则 ${legacy_rule}，建议用 --force 清理以免继续自动触发多模型调度"
       fi
     fi
 

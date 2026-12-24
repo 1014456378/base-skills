@@ -1,6 +1,6 @@
 ---
 name: deepseek-worker
-description: 使用本地 DeepSeek Harness（dsh --profile headless，当前锁定 deepseek-flash + high 思考强度）执行大范围只读调研、日志/文档排查，或按定稿任务书落地多文件编码与重构。适用于跨文件调用链梳理、陌生模块分析、大日志排障、规格明确的批量修改。不要用于简单问答、单文件小改、架构最终拍板或提交前 Code Review（交由 codex-reviewer）。
+description: 仅当用户显式指定（如「用 DeepSeek 查 / 写 / 重构」「走 deepseek-worker」）时触发，默认禁止自动调用。使用本地 DeepSeek Harness（dsh --profile headless，当前锁定 deepseek-flash + high 思考强度）执行大范围只读调研、日志/文档排查，或按定稿任务书落地多文件编码与重构；不用于提交前 Code Review（交由 codex-reviewer）。
 ---
 # DeepSeek Worker Protocol (via `dsh`)
 

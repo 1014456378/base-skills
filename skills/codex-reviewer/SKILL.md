@@ -1,6 +1,6 @@
 ---
 name: codex-reviewer
-description: 使用 OpenAI Codex 执行只读方案复核（plan/spec review）与代码差异审查（diff review）。适用于架构/并发/安全/接口等高风险方案定稿前挑刺、重要技术文档评审，以及中大型改动提交或交付前的 git diff 审查。不要用于简单问答、单文件小微调或直接编写业务代码。
+description: 仅当用户显式指定（如「用 Codex 审方案 / 审 diff」「走 codex-reviewer」）时触发，默认禁止自动调用。使用 OpenAI Codex 执行只读方案复核（plan/spec review）与代码差异审查（diff review），适用于架构/并发/安全/接口等高风险方案挑刺、重要技术文档评审及 git diff 审查；不用于编写业务代码。
 ---
 # Codex Reviewer Protocol (via `codex`)
 
