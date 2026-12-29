@@ -13,13 +13,13 @@
 | `base` | 通用开发行为基线 | 跨客户端共享（`~/ai-skills`） | 在仓库中实现功能、修复缺陷、重构或修改配置与文档时使用；规范任务边界判断、最小改动、自审与最小验证交付。 |
 | `review-implementation` | 功能实现审查与改后复核 | 跨客户端共享（`~/ai-skills`） | 默认只读取证，用于提测前需求验收、PR/分支/工作区代码回归审查及上轮问题复核（覆盖正确性、兼容性、设计与验证）。 |
 | `report-format` | 结果汇报格式与证据规范 | 跨客户端共享（`~/ai-skills`） | 规范研发任务交付、技术调研与方案对比、问题排查与故障定位、实机验证与用例测试四类场景的汇报结构；强制结论先行、事实与推断分离、路径/环境/版本可追溯及 S/M/L 分级控长。 |
-| `multi-model-routing` | 多模型编排工作流（手动触发） | Antigravity 主控专用（`~/.gemini/config/skills`） | 默认禁止自动调用，仅当用户显式指定（如「走多模型流程」）时启用完整「Gemini 主控架构 + `deepseek-worker` + `codex-reviewer`」编排，含硬门控、多仓拆分、2 轮 Review 收敛及故障降级规范。 |
+| `multi-model-routing` | 多模型编排工作流（手动触发） | Antigravity 主控专用（`~/.gemini/config/skills`） | 默认禁止自动调用，仅当用户显式指定（如「走多模型流程」）时启用「Gemini 主控架构与实现 + `codex-reviewer` 方案/Diff 把关」编排，含审查硬门控、2 轮 Review 收敛及故障降级规范。 |
 | `deepseek-worker` | DeepSeek 执行与调研代理（手动触发） | Antigravity 主控专用（`~/.gemini/config/skills`） | 默认禁止自动调用，仅在用户显式指定时通过 `dsh-worker`（封装 `dsh --profile headless --json`）执行大范围只读调研或按定稿任务书批量编码；支持 `research`/`exec` 模式、流式进度、JSONL 留档、`HEAD` 前后快照校验与会话续跑。 |
 | `codex-reviewer` | Codex 只读架构与代码审查（手动触发） | Antigravity 主控专用（`~/.gemini/config/skills`） | 默认禁止自动调用，仅在用户显式指定时通过 `codex-review`（封装 `codex exec --json`）执行方案/文档复核及代码 Diff Review（`plan`/`diff-quick`/`diff-focus` 及二轮复审），强制 `--sandbox read-only` 与 `--ephemeral`。 |
 
 ### 2. 多模型按需编排与安装器功能
 
-- **Antigravity 按需多模型编排（`skills/multi-model-routing/SKILL.md`）**：默认全部由主控直接完成、不常驻规则；仅当用户显式开启时，激活「Gemini 主控架构 + `deepseek-worker` 调研/批量执行 + `codex-reviewer` 方案/Diff 把关」的分流硬门控（含反抢活/反自审红线、多仓拆分与规划绑定）、免授权交接目录约定、最多 2 轮 Review 收敛红线及故障降级策略。
+- **Antigravity 按需多模型编排（`skills/multi-model-routing/SKILL.md`）**：默认全部由主控直接完成、不常驻规则；仅当用户显式开启时，激活「Gemini 主控架构与实现 + `codex-reviewer` 方案/Diff 把关」的审查硬门控（含反自审红线与规划绑定）、免授权交接目录约定、最多 2 轮 Review 收敛红线及故障降级策略。
 - **跨客户端 & Antigravity 一键安装器（`install.sh`）**：
   - 默认以中立非隐藏目录 `~/ai-skills` 作为唯一真源（可用 `--shared-dir` 或 `AGENT_SKILLS_SHARED_DIR` 覆盖），并将 `~/.agents/skills`（及存在 `~/.dsh` 时的 `~/.dsh/skills`）无损软链指向它。
   - 默认全局 / `--project` 安装仅安装跨客户端共享技能（`base`、`review-implementation`、`report-format`），不会把主控专属编排技能灌给 Codex 或 DeepSeek。
